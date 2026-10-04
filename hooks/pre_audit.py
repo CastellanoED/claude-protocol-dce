@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stop_style_check import violations  # noqa: E402
-from stop_rule_audit import audit, last_user_text, rule_text  # noqa: E402
+from stop_rule_audit import audit, last_exchange, rule_text  # noqa: E402
 
 HOME = os.path.expanduser("~/.claude")
 DRAFT = os.path.join(HOME, "hooks", ".draft.md")
@@ -55,7 +55,7 @@ def main():
 
     found = list(violations(text))
     try:
-        judged = audit(rule_text(), last_user_text(newest_transcript()), text)
+        judged = audit(rule_text(), *last_exchange(newest_transcript()), text)
     except Exception as exc:
         judged = None
         print("AUDIT UNAVAILABLE: %s" % type(exc).__name__)

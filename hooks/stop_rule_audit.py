@@ -32,6 +32,7 @@ SECTIONS = ("1", "3", "4", "6")
 TIMEOUT = 45
 MAX_REPLY_CHARS = 12000
 MAX_USER_CHARS = 3000
+MAX_PREV_CHARS = 1500
 
 
 def rule_text():
@@ -56,8 +57,25 @@ def rule_text():
     return "\n\n".join(out)
 
 
-def last_user_text(path):
-    text = ""
+def _text_of(msg):
+    content = msg.get("content")
+    if isinstance(content, str):
+        parts = [content]
+    elif isinstance(content, list):
+        parts = [b.get("text", "") for b in content
+                 if isinstance(b, dict) and b.get("type") == "text"]
+    else:
+        parts = []
+    return "\n".join(p for p in parts if p.strip())
+
+
+def last_exchange(path):
+    """Return (previous assistant reply, last user message) from a transcript.
+
+    The previous reply is the last assistant text before the last real user
+    message, so a bare answer such as `Y` can be read against its question.
+    """
+    prev, user, seen = "", "", ""
     try:
         with open(path, errors="replace") as fh:
             for line in fh:
@@ -66,22 +84,16 @@ def last_user_text(path):
                 except ValueError:
                     continue
                 msg = rec.get("message") or {}
-                if msg.get("role") != "user":
+                joined = _text_of(msg)
+                if not joined:
                     continue
-                content = msg.get("content")
-                if isinstance(content, str):
-                    parts = [content]
-                elif isinstance(content, list):
-                    parts = [b.get("text", "") for b in content
-                             if isinstance(b, dict) and b.get("type") == "text"]
-                else:
-                    parts = []
-                joined = "\n".join(p for p in parts if p.strip())
-                if joined and "<system-reminder>" not in joined[:40]:
-                    text = joined
+                if msg.get("role") == "assistant":
+                    seen = joined
+                elif msg.get("role") == "user" and "<system-reminder>" not in joined[:40]:
+                    prev, user = seen, joined
     except OSError:
-        return ""
-    return text
+        return "", ""
+    return prev, user
 
 
 PROMPT = """You audit one assistant reply against a rule set. Flag only clear,
@@ -97,6 +109,10 @@ Answer with one JSON object and nothing else:
 {rules}
 </rules>
 
+<previous_assistant_reply>
+{prev}
+</previous_assistant_reply>
+
 <user_message>
 {user}
 </user_message>
@@ -107,13 +123,18 @@ Answer with one JSON object and nothing else:
 """
 
 
-def audit(rules, user, reply):
+def build_prompt(rules, prev, user, reply):
+    return PROMPT.format(rules=rules, prev=prev[-MAX_PREV_CHARS:],
+                         user=user[-MAX_USER_CHARS:],
+                         reply=reply[-MAX_REPLY_CHARS:])
+
+
+def audit(rules, prev, user, reply):
     env = dict(os.environ, CLAUDE_RULE_AUDIT="1")
     cmd = ["claude", "-p", "--model", "haiku", "--output-format", "text",
            "--no-session-persistence",
            "--settings", '{"disableAllHooks":true}']
-    prompt = PROMPT.format(rules=rules, user=user[-MAX_USER_CHARS:],
-                           reply=reply[-MAX_REPLY_CHARS:])
+    prompt = build_prompt(rules, prev, user, reply)
     res = subprocess.run(cmd, input=prompt, capture_output=True, text=True,
                          timeout=TIMEOUT, env=env, cwd="/tmp")
     if res.returncode != 0:
@@ -183,7 +204,7 @@ def main():
         sys.exit(0)
 
     try:
-        found = audit(rule_text(), last_user_text(path), reply)
+        found = audit(rule_text(), *last_exchange(path), reply)
     except Exception:
         sys.exit(0)
     if not found:
