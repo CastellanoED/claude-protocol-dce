@@ -1,0 +1,13 @@
+# Commands exempt from the execution gate in exec_gate.py.
+# One fnmatch glob per line, matched against the full command string.
+# Blank lines and lines starting with # are ignored.
+#
+# Add an entry only for an invocation that is read-only or that you have decided
+# never needs a prompt. Anything that fits a model, launches a bootstrap, writes
+# to a results directory, or touches git history does not belong here.
+#
+# Example, if you decide the asset sync should never prompt:
+# *sync_manuscript_assets.sh --check*
+
+# Draft pre-audit (reads .draft.md, calls the Haiku judge, records passing hashes).
+python3 ~/.claude/hooks/pre_audit.py

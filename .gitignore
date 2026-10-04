@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+hooks/.block_state.json*
+hooks/.draft.md
+hooks/.pre_audited.json
+hooks/.rule_audit_state.json
+hooks/.stop_state.json
+hooks/.settings.bak
+hooks/state/
+hooks/rule_violations.log

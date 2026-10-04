@@ -1,0 +1,5 @@
+{
+  "name": "protocol-compose",
+  "version": "0.1.0",
+  "description": "Adds the CLAUDE.md protocol summary to the system prompt as one cached section."
+}
