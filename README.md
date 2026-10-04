@@ -26,6 +26,8 @@ hooks that enforce it, and a mod that adds a summary of it to the system prompt.
 | `stop_rule_audit.py` | Stop | Sends the reply and the judgment rules to Claude Haiku; blocks on a violation. |
 | `pre_audit.py` | run by the model | Checks a draft reply before it is sent; a passing hash makes `stop_rule_audit.py` skip it. |
 
+Run the hook tests with `python3 ~/.claude/hooks/tests/run_all.py`.
+
 ## Requirements
 
 * Claude Code, with the `claude` CLI on `PATH` (`stop_rule_audit.py` and `pre_audit.py` call `claude -p --model haiku`; each call is billed to the user's account).
