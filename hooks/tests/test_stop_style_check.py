@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise the once-per-state rule of stop_style_check.py.
+"""Exercise the once-per-state rule of stop_style_check.py and the shared
+per-turn block budget in block_budget.py.
 
-HOME points at a temporary directory so the real ~/.claude/hooks/.stop_state.json
-is never read or written.
+HOME points at a temporary directory so the real state files under
+~/.claude/hooks/ are never read or written.
 """
 import json
 import os
@@ -10,12 +11,20 @@ import subprocess
 import sys
 import tempfile
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stop_style_check.py")
+HOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, HOOKS)
+from block_budget import HARD_STOP, LIMIT, TAG  # noqa: E402
+
+HOOK = os.path.join(HOOKS, "stop_style_check.py")
 EM = "—"
-BAD_A = "Reply A " + EM + " with an em dash."
-BAD_B = "Reply B " + EM + " rewritten, still with an em dash."
-BAD_C = "Reply C " + EM + " third attempt."
 CLEAN = "Reply without violations."
+
+
+def bad(i):
+    return "Reply %d %s with an em dash." % (i, EM)
+
+
+SPEAK = TAG + "? (Y/N)] " + EM + " rules that keep blocking."
 
 
 def run(home, session, text):
@@ -41,17 +50,20 @@ def state(home):
 
 CASES = [
     ("unchanged bad reply passes on the second stop", "s1",
-     [BAD_A, BAD_A], [2, 0]),
-    ("two rewrites blocked, third passes", "s2",
-     [BAD_A, BAD_B, BAD_C], [2, 2, 0]),
+     [bad(1), bad(1)], [2, 0]),
+    ("distinct rewrites block until the hard stop", "s2",
+     [bad(i) for i in range(HARD_STOP + 1)], [2] * HARD_STOP + [0]),
     ("clean reply after a block passes", "s3",
-     [BAD_A, CLEAN], [2, 0]),
+     [bad(1), CLEAN], [2, 0]),
     ("clean reply never blocks", "s4",
      [CLEAN, CLEAN], [0, 0]),
-    ("after the cap, no further blocks in the session", "s5",
-     [BAD_A, BAD_B, BAD_C, CLEAN, BAD_A], [2, 2, 0, 0, 0]),
+    ("speak-freely request passes once the limit is reached", "s5",
+     [bad(i) for i in range(LIMIT)] + [SPEAK], [2] * LIMIT + [0]),
+    ("speak-freely request before the limit is blocked", "s9",
+     [bad(1), SPEAK], [2, 2]),
     ("a clean reply does not reset the count", "s8",
-     [BAD_A, CLEAN, BAD_B, CLEAN, BAD_C], [2, 0, 2, 0, 0]),
+     [bad(1), CLEAN, bad(2), CLEAN] + [bad(i) for i in range(3, LIMIT + 1)] + [SPEAK],
+     [2, 0, 2, 0] + [2] * (LIMIT - 2) + [0]),
 ]
 
 
@@ -64,8 +76,8 @@ def main():
             ok = got == expected
             failures += not ok
             print("%s  %s  expected=%s got=%s" % ("PASS" if ok else "FAIL", name, expected, got))
-        other = run(home, "s6", BAD_A)
-        s7 = run(home, "s7", BAD_A)
+        other = run(home, "s6", bad(1))
+        s7 = run(home, "s7", bad(1))
         ok = (other, s7) == (2, 2) and set(state(home)) >= {"s6", "s7"}
         failures += not ok
         print("%s  sessions are counted separately  got=%s" % ("PASS" if ok else "FAIL", (other, s7)))

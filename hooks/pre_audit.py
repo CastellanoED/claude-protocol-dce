@@ -48,10 +48,10 @@ def main():
             text = fh.read()
     except OSError:
         print("NO DRAFT: write the reply to %s first" % DRAFT)
-        return
+        return 1
     if not text.strip():
         print("NO DRAFT: %s is empty" % DRAFT)
-        return
+        return 1
 
     found = list(violations(text))
     try:
@@ -66,10 +66,11 @@ def main():
 
     if found:
         print("\n".join("- " + f for f in found))
-        return
+        return 1
     record_pass(text)
     print("PASS")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
