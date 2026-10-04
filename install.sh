@@ -25,7 +25,9 @@ copy "$SRC/output-styles/amsdos-protocol.md" "$DST/output-styles/amsdos-protocol
 for f in "$SRC"/hooks/*.py "$SRC"/hooks/exec_gate_bypass.txt; do
   copy "$f" "$DST/hooks/$(basename "$f")"
 done
-copy "$SRC/hooks/tests/test_stop_style_check.py" "$DST/hooks/tests/test_stop_style_check.py"
+for f in "$SRC"/hooks/tests/*.py; do
+  copy "$f" "$DST/hooks/tests/$(basename "$f")"
+done
 copy "$SRC/mods/protocol-compose" "$DST/mods/protocol-compose"
 
 FRAGMENTS=("$SRC/settings.hooks.json")

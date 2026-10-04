@@ -82,8 +82,9 @@ Five hooks in `~/.claude/settings.json`, all scripts in `~/.claude/hooks/`.
 * `bash_budget_warn.py` (`PreToolUse`, `Bash`) flags unbounded output. Advisory.
 * `stop_style_check.py` (`Stop`) refuses to end a turn on an em dash, more than
   one question, a fenced block over 100 lines, or over 450 words of prose.
-* `stop_rule_audit.py` (`Stop`) sends the final reply and the judgment rules
-  (numbered sections 1, 3, 4 and 6 where present, and the output style) to
+* `stop_rule_audit.py` (`Stop`) sends the final reply, the last user message,
+  the assistant reply that message answers, and the judgment rules (numbered
+  sections 1, 3, 4 and 6 where present, and the output style) to
   `claude -p --model haiku`. A violation blocks the turn end and is appended to
   `hooks/rule_violations.log`. It runs after the reply is displayed, once per
   turn, and fails open on error or a 45 s timeout.
