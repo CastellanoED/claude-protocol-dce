@@ -75,9 +75,12 @@ Five hooks in `~/.claude/settings.json`, all scripts in `~/.claude/hooks/`.
   records a speak-freely grant, and warns at 4 MB and 8 MB of transcript.
   The `protocol-compose` mod adds a summary of this file to the system prompt.
 * `exec_gate.py` (`PreToolUse`, `Bash`) blocks section 1. Any named script,
-  inline interpreter code, SLURM submission, build, or git write raises a
-  permission prompt, including under auto mode. Text tools, `bash -n`, version
-  queries and read-only git or SLURM queries pass. Exemptions go in
+  inline interpreter code, SLURM submission, build, or git write is denied
+  unless the previous assistant reply contains `[REQUEST:` and the user
+  answered Y or yes; once approved, it raises a permission prompt, including
+  under auto mode. One approval covers the whole turn. An unreadable transcript
+  falls back to the prompt. Text tools, `bash -n`, version queries, read-only
+  git or SLURM queries and `pre_audit.py` pass. Exemptions go in
   `hooks/exec_gate_bypass.txt`, one fnmatch glob per line.
 * `bash_budget_warn.py` (`PreToolUse`, `Bash`) flags unbounded output. Advisory.
 * `stop_style_check.py` (`Stop`) refuses to end a turn on an em dash, more than

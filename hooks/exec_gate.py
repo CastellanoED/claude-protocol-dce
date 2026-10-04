@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse hook on Bash. Enforces CLAUDE.md section 1: no script, build, or git
-write runs without approval. Returns permissionDecision "ask", so Claude Code
-raises its own permission prompt even under auto or acceptEdits mode.
+write runs without approval. A gated command is denied unless the previous
+assistant reply contains a [REQUEST: line and the user answered Y or yes. An
+approved command returns permissionDecision "ask", so Claude Code raises its own
+permission prompt even under auto or acceptEdits mode. pre_audit.py is never gated.
 
 Gated: named scripts (Rscript x.R, python3 x.py, bash x.sh), inline interpreter
 code (python3 -c, python3 -, Rscript -e, bash -c), SLURM submission, builds
@@ -17,7 +19,14 @@ import shlex
 import socket
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from stop_rule_audit import last_exchange  # noqa: E402
+
 BYPASS_FILE = os.path.expanduser("~/.claude/hooks/exec_gate_bypass.txt")
+PRE_AUDIT = os.path.realpath(os.path.join(HERE, "pre_audit.py"))
+REQUEST_TAG = "[REQUEST:"
+YES = re.compile(r"\s*(y|yes)\b", re.I)
 
 ALWAYS = {
     "sbatch": "SLURM job submission",
@@ -201,6 +210,19 @@ def bypassed(cmd):
     return False
 
 
+def is_pre_audit(seg):
+    return (len(seg) >= 2 and basename(seg[0]).startswith("python")
+            and os.path.realpath(os.path.expanduser(seg[1])) == PRE_AUDIT)
+
+
+def approved(transcript):
+    """True or False from the last exchange; None when the transcript is unreadable."""
+    if not transcript or not os.path.isfile(transcript):
+        return None
+    prev, user = last_exchange(transcript)
+    return REQUEST_TAG in prev and bool(YES.match(user))
+
+
 def main():
     try:
         payload = json.load(sys.stdin)
@@ -212,7 +234,8 @@ def main():
 
     stripped = strip_heredocs(cmd)
     try:
-        reasons = [r for seg in segments(tokenize(stripped)) if (r := inspect(seg))]
+        reasons = [r for seg in segments(tokenize(stripped))
+                   if not is_pre_audit(seg) and (r := inspect(seg))]
         reason = reasons[0] if reasons else None
     except ValueError:
         reason = fallback_scan(stripped)
@@ -220,14 +243,21 @@ def main():
         sys.exit(0)
 
     host = socket.gethostname().split(".")[0]
+    request = "[REQUEST: Execute %s on hpc:%s? (Y/N)]" % (reason, host)
+    if approved(payload.get("transcript_path")) is False:
+        decision = "deny"
+        why = ("CLAUDE.md section 1: no approved request in the last exchange. "
+               "End the turn with %s and wait for Y." % request)
+    else:
+        decision = "ask"
+        why = ("%s CLAUDE.md section 1 requires approval before any script, build, "
+               "or git write." % request)
     json.dump(
         {
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
-                "permissionDecision": "ask",
-                "permissionDecisionReason": "[REQUEST: Execute %s on hpc:%s? (Y/N)] "
-                "CLAUDE.md section 1 requires approval before any script, build, or "
-                "git write." % (reason, host),
+                "permissionDecision": decision,
+                "permissionDecisionReason": why,
             }
         },
         sys.stdout,
