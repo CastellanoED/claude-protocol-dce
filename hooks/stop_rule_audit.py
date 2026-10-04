@@ -83,6 +83,8 @@ def last_exchange(path):
                     rec = json.loads(line)
                 except ValueError:
                     continue
+                if rec.get("isMeta"):
+                    continue
                 msg = rec.get("message") or {}
                 joined = _text_of(msg)
                 if not joined:

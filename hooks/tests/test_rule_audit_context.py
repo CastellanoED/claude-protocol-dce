@@ -14,8 +14,11 @@ from stop_rule_audit import build_prompt, last_exchange  # noqa: E402
 REQUEST = "[REQUEST: Execute the tests on hpc? (Y/N)]"
 
 
-def rec(role, content):
-    return json.dumps({"message": {"role": role, "content": content}}) + "\n"
+def rec(role, content, meta=False):
+    r = {"message": {"role": role, "content": content}}
+    if meta:
+        r["isMeta"] = True
+    return json.dumps(r) + "\n"
 
 
 def text(t):
@@ -29,6 +32,8 @@ TRANSCRIPT = [
     rec("assistant", [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {}}]),
     rec("user", [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]),
     rec("user", "<system-reminder>\nnoise\n</system-reminder>"),
+    rec("assistant", text("Blocked reply.")),
+    rec("user", "Stop hook feedback:\n[stop_rule_audit.py]: Rule violation", meta=True),
     rec("assistant", text("Current reply.")),
 ]
 
@@ -45,6 +50,7 @@ def main():
             ("user message is the bare answer", user == "Y"),
             ("previous reply holds the request", REQUEST in prev),
             ("current reply is not taken as previous", "Current reply." not in prev),
+            ("Stop-hook feedback is not taken as the user message", "Stop hook" not in user),
             ("prompt carries the request", REQUEST in prompt),
             ("missing transcript returns empty strings",
              last_exchange(os.path.join(tmp, "absent.jsonl")) == ("", "")),
