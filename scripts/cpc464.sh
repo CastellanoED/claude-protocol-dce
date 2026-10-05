@@ -10,7 +10,8 @@
 # through to claude.
 #
 # VT323 draws on a grid of 40 font units per pixel, 25 pixels per em and 32 per
-# line. The em is set to a whole number of screen pixels per font pixel: the
+# line. When scripts/vt323_patch.py has written VT323-CC.ttf (VT323 plus the
+# symbols Claude Code draws, sized to the cell), that font is used. The em is set to a whole number of screen pixels per font pixel: the
 # largest that fits 24 lines in 90% of the display height, at least 1.
 
 COLS=80
@@ -45,6 +46,7 @@ if [ ! -s "$FONT_FILE" ]; then
   fi
 fi
 family=''
+[ -s "$FONT_DIR/VT323-CC.ttf" ] && FONT_FILE="$FONT_DIR/VT323-CC.ttf"
 [ -s "$FONT_FILE" ] && family="$(fc-scan --format '%{family[0]}' "$FONT_FILE" 2>/dev/null)"
 if [ -n "$family" ]; then
   FONT="$family $SIZE"
