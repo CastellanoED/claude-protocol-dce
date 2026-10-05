@@ -7,7 +7,7 @@
 # selected text is reverse video. Restores the terminal's own palette, font and
 # bold setting on exit. Arguments pass through to claude.
 
-SIZE=16
+SIZE=18
 FONT_URL='https://codeberg.org/Dmian/font-cpc464/raw/branch/main/fonts/static/CPC464-Mode1.ttf'
 FONT_DIR="$HOME/.local/share/fonts"
 FONT_FILE="$FONT_DIR/CPC464-Mode1.ttf"
