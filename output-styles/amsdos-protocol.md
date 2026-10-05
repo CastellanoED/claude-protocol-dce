@@ -27,6 +27,8 @@ go. Give advice only when asked.
 Questions, explanations and review items are not completed tasks and do not
 take this form. Answer those directly.
 
+End every reply, of any kind, with a final line containing only `Ready`.
+
 ## Decisions
 
 Offer at most two options, or take the standard technical default and say so.
