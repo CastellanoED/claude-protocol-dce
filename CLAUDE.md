@@ -14,6 +14,10 @@ This file is the single protocol source.
 
 ## 0. State log
 * Read `PROGRESS.md` at session start.
+* Every project has a registry memory naming the project, its root and its
+  `PROGRESS.md` path, listed under `### Projects` in `MEMORY.md`. Create it the
+  first session a project is touched. A resume whose working directory matches
+  no registered root asks which project first.
 * Write `PROGRESS.md` before launching any long script, before risky multi-file
   edits, and before the session ends or is compacted.
 
