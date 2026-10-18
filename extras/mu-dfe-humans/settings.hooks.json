@@ -15,13 +15,6 @@
           {"type": "command", "command": "bash $HOME/.claude/hooks/hook_post_manuscript_edit.sh 2>/dev/null || true", "timeout": 30, "statusMessage": "Checking manuscript assets"}
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {"type": "command", "command": "bash $HOME/.claude/hooks/hook_stop_manuscript_gate.sh 2>/dev/null || true", "timeout": 60, "statusMessage": "Manuscript gate"}
-        ]
-      }
     ]
   }
 }

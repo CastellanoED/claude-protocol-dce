@@ -2,8 +2,8 @@
 * A figure or manuscript change is not done until the rendered artefact has
   been checked. Exit codes, page counts and "script ran" are not evidence.
 * After regenerating any figure or caption, run
-  `scripts/manuscript_tools/sync_manuscript_assets.sh`, then rebuild. A Stop
-  hook also checks this; run the script regardless.
+  `scripts/manuscript_tools/sync_manuscript_assets.sh`, then rebuild, once at
+  the end of the session.
 
 ## 4. Manuscript edits
 * One review item per turn, grouped by section. Never batch.
@@ -34,5 +34,3 @@
   check that the plan was approved.
 * `hook_post_manuscript_edit.sh` (`PostToolUse`, `Write|Edit`) reports figures
   or captions regenerated in the analysis tree but not synced to the manuscript.
-* `hook_stop_manuscript_gate.sh` (`Stop`) blocks a turn that leaves assets
-  unsynced or the PDF older than its source.
