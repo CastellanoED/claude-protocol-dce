@@ -13,6 +13,7 @@ hooks that enforce it, and a mod that adds a summary of it to the system prompt.
 | `mods/protocol-compose/` | Adds a summary of `CLAUDE.md` to the system prompt. |
 | `settings.hooks.json` | Hook registrations and `permissions.defaultMode: plan`, merged into `~/.claude/settings.json`. |
 | `extras/mu-dfe-humans/` | Rules and hooks for one research project (manuscript sync, analysis, PROGRESS.md gate). Optional. |
+| `extras/biostat-ca/` | Rules for the Catalan Biostatistics UAB lessons (language, session structure, build, exam questions). Optional; install with `./install.sh --extras biostat-ca`. |
 | `install.sh` | Copies files without overwriting and merges the hook registrations. |
 
 ## Hooks

@@ -2,12 +2,18 @@
 # Installs the protocol into ~/.claude without overwriting existing files.
 # Usage: ./install.sh            core protocol only
 #        ./install.sh --extras   core plus the mu-DFE-humans project rules and hooks
+#        ./install.sh --extras <name>   core plus extras/<name>
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DST="$HOME/.claude"
 EXTRAS=0
-[[ "${1:-}" == "--extras" ]] && EXTRAS=1
+EXTRA_NAME="mu-dfe-humans"
+if [[ "${1:-}" == "--extras" ]]; then
+  EXTRAS=1
+  EXTRA_NAME="${2:-$EXTRA_NAME}"
+  [[ -d "$SRC/extras/$EXTRA_NAME" ]] || { echo "no such extra: $EXTRA_NAME" >&2; exit 1; }
+fi
 
 mkdir -p "$DST/hooks/tests" "$DST/output-styles" "$DST/mods"
 
@@ -32,13 +38,18 @@ copy "$SRC/mods/protocol-compose" "$DST/mods/protocol-compose"
 
 FRAGMENTS=("$SRC/settings.hooks.json")
 if (( EXTRAS )); then
-  for f in "$SRC"/extras/mu-dfe-humans/hooks/*; do
-    copy "$f" "$DST/hooks/$(basename "$f")"
-  done
+  X="$SRC/extras/$EXTRA_NAME"
+  if [[ -d "$X/hooks" ]]; then
+    for f in "$X"/hooks/*; do
+      copy "$f" "$DST/hooks/$(basename "$f")"
+    done
+  fi
   mkdir -p "$DST/rules"
-  copy "$SRC/extras/mu-dfe-humans/CLAUDE.extra.md" "$DST/rules/mu-dfe-humans.md"
-  FRAGMENTS+=("$SRC/extras/mu-dfe-humans/settings.hooks.json")
-  echo "Write the project's absolute path to $DST/hooks/project_root."
+  copy "$X/CLAUDE.extra.md" "$DST/rules/$EXTRA_NAME.md"
+  if [[ -f "$X/settings.hooks.json" ]]; then
+    FRAGMENTS+=("$X/settings.hooks.json")
+    echo "Write the project's absolute path to $DST/hooks/project_root."
+  fi
 fi
 
 # Merge hook fragments into settings.json, keeping every existing key.
