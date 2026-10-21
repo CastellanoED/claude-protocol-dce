@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stop_style_check import last_assistant_text  # noqa: E402
@@ -27,6 +28,7 @@ RULES_DIR = os.path.join(HOME, "rules")
 STYLE_MD = os.path.join(HOME, "output-styles", "amsdos-protocol.md")
 STATE = os.path.join(HOME, "hooks", ".rule_audit_state.json")
 LOG = os.path.join(HOME, "hooks", "rule_violations.log")
+TIMING = os.path.join(HOME, "hooks", "rule_audit_timing.log")
 PASSED = os.path.join(HOME, "hooks", ".pre_audited.json")
 SECTIONS = ("1", "3", "4", "6")
 TIMEOUT = 45
@@ -176,6 +178,16 @@ def log(session, found):
         pass
 
 
+def log_timing(session, start, outcome):
+    stamp = datetime.datetime.now().isoformat(timespec="seconds")
+    try:
+        with open(TIMING, "a") as fh:
+            fh.write("%s\t%s\t%.2f\t%s\n"
+                     % (stamp, session[:8], time.monotonic() - start, outcome))
+    except OSError:
+        pass
+
+
 def main():
     if os.environ.get("CLAUDE_RULE_AUDIT"):
         sys.exit(0)
@@ -205,10 +217,14 @@ def main():
     if record.get("hash") == digest:
         sys.exit(0)
 
+    start = time.monotonic()
     try:
         found = audit(rule_text(), *last_exchange(path), reply)
-    except Exception:
+    except Exception as exc:
+        log_timing(session, start, type(exc).__name__)
         sys.exit(0)
+    log_timing(session, start,
+               "error" if found is None else "violations=%d" % len(found))
     if not found:
         sys.exit(0)
 

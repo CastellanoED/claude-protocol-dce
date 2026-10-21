@@ -1,3 +1,8 @@
+---
+paths:
+  - "**/Biostatistics-UAB/**"
+  - "/media/dce/extradrive1/Teaching/Biostatistics-UAB/**"
+---
 # Biostatistics UAB lessons (Catalan)
 Applies to files under /media/dce/extradrive1/Teaching/Biostatistics-UAB/.
 

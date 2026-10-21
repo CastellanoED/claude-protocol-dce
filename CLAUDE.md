@@ -94,7 +94,8 @@ Five hooks in `~/.claude/settings.json`, all scripts in `~/.claude/hooks/`.
   sections 1, 3, 4 and 6 where present, and the output style) to
   `claude -p --model haiku`. A violation blocks the turn end and is appended to
   `hooks/rule_violations.log`. It runs after the reply is displayed, once per
-  turn, and fails open on error or a 45 s timeout.
+  turn, and fails open on error or a 45 s timeout. Each call's duration and
+  outcome are appended to `hooks/rule_audit_timing.log`.
 * `stop_style_check.py` and `stop_rule_audit.py` share a per-turn budget in
   `block_budget.py`, counted once per distinct reply. The 5th block orders a reply of
   `[REQUEST: Speak freely? (Y/N)]`, the rules that keep blocking, and the
