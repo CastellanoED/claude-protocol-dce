@@ -74,43 +74,16 @@ calls cost more than one large dump.
 `permissions.defaultMode` is `plan`. Sessions start read-only: propose first,
 write or run only after the plan is approved.
 
-Five hooks in `~/.claude/settings.json`, all scripts in `~/.claude/hooks/`.
-* `protocol_gate.py` (`UserPromptSubmit`) resets the per-turn block budget,
-  records a speak-freely grant, and warns at 4 MB and 8 MB of transcript.
-  The `protocol-compose` mod adds a summary of this file to the system prompt.
-* `exec_gate.py` (`PreToolUse`, `Bash`) blocks section 1. Any named script,
-  inline interpreter code, SLURM submission, build, or git write is denied
-  unless the previous assistant reply contains `[REQUEST:` and the user
-  answered Y or yes; once approved, it raises a permission prompt, including
-  under auto mode. One approval covers the whole turn. An unreadable transcript
-  falls back to the prompt. Text tools, `bash -n`, version queries, read-only
-  git or SLURM queries and `pre_audit.py` pass. Exemptions go in
-  `hooks/exec_gate_bypass.txt`, one fnmatch glob per line.
-* `bash_budget_warn.py` (`PreToolUse`, `Bash`) flags unbounded output. Advisory.
-* `stop_style_check.py` (`Stop`) refuses to end a turn on an em dash, more than
-  one question, a fenced block over 100 lines, or over 450 words of prose.
-* `stop_rule_audit.py` (`Stop`) sends the final reply, the last user message,
-  the assistant reply that message answers, and the judgment rules (numbered
-  sections 1, 3, 4 and 6 where present, and the output style) to
-  `claude -p --model haiku`. A violation blocks the turn end and is appended to
-  `hooks/rule_violations.log`. It runs after the reply is displayed, once per
-  turn, and fails open on error or a 45 s timeout. Each call's duration and
-  outcome are appended to `hooks/rule_audit_timing.log`.
-* `stop_style_check.py` and `stop_rule_audit.py` share a per-turn budget in
-  `block_budget.py`, counted once per distinct reply. The 5th block orders a reply of
-  `[REQUEST: Speak freely? (Y/N)]`, the rules that keep blocking, and the
-  answer so far; that reply passes. Answering Y exempts the next reply from
-  both hooks. `protocol_gate.py` resets the budget on every prompt. Hard stop
-  after 7 blocks.
+Five hooks in `~/.claude/settings.json` enforce sections 1, 3, 4 and 6 and the
+output style; mechanics in `~/claude-protocol-dce/hooks/README.md`.
+* `exec_gate.py` denies execution unless the previous reply holds `[REQUEST:`
+  answered Y. Stop hooks block a reply; the 5th block in a turn orders
+  `[REQUEST: Speak freely? (Y/N)]`, hard stop after 7.
 * After the 5th block, ask to speak freely instead of rewriting again.
 * Focus view shows only the last message of a turn. Any follow-up
   forced by a Stop hook restates the complete answer to the user's question,
   never the correction alone.
 * Pre-audit every final reply. Write it to `hooks/.draft.md`, run
   `python3 ~/.claude/hooks/pre_audit.py` (exempt from the gate), fix what it
-  prints, repeat until PASS, then send that text verbatim. A passing draft's
-  hash is recorded in `hooks/.pre_audited.json`; `stop_rule_audit.py` skips a
-  reply whose hash matches.
-Frequent entries in `rule_violations.log` are candidates for a deterministic
-check in `stop_style_check.py` or `exec_gate.py`.
+  prints, repeat until PASS, then send that text verbatim.
 This file is the source of truth. Edit here first, then the hook to match.
