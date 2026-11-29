@@ -25,8 +25,11 @@ This file is the single protocol source.
 * Never run a script, build, or git write without asking first. Output
   `[REQUEST: Execute <what> on <laptop/hpc>? (Y/N)]` and wait. This applies in
   auto mode, which is the case it exists for.
+* A Y covers only what the `[REQUEST:` line names: each script file, build or
+  SLURM tool, git or gh subcommand, background run and watcher. Anything else
+  needs a new request.
 * Executable code goes in `scripts/`. Never run code from a scratchpad or tmp
-  directory.
+  directory. One-line text tools (`awk`, `sed`, `grep`) are exempt.
 * Inspect before editing a failure: read the stderr or log file, never guess at
   a fix.
 

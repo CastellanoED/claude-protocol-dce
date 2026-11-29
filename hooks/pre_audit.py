@@ -54,7 +54,7 @@ def main():
         return 1
 
     exchange = last_exchange(newest_transcript())
-    found = list(violations(text, exchange[0]))
+    found = list(violations(text, *exchange))
     try:
         judged = audit(rule_text(), *exchange, text)
     except Exception as exc:

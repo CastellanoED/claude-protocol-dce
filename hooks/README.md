@@ -7,20 +7,34 @@ mechanics.
 * `protocol_gate.py` (`UserPromptSubmit`) resets the per-turn block budget,
   records a speak-freely grant, and warns at 4 MB and 8 MB of transcript.
   The `protocol-compose` mod adds a summary of `CLAUDE.md` to the system prompt.
-* `exec_gate.py` (`PreToolUse`, `Bash`) blocks section 1. Any named script,
-  inline interpreter code, SLURM submission, build, or git write is denied
-  unless the previous assistant reply contains `[REQUEST:` and the user
-  answered Y or yes; once approved, it raises a permission prompt, including
-  under auto mode. One approval covers the whole turn. An unreadable transcript
-  falls back to the prompt. Text tools, `bash -n`, version queries, read-only
-  git or SLURM queries and `pre_audit.py` pass. Exemptions go in
-  `hooks/exec_gate_bypass.txt`, one fnmatch glob per line.
+* `exec_gate.py` (`PreToolUse`, `Bash` and `Monitor`) blocks section 1. Any
+  named script, inline interpreter code, SLURM submission, build, git write,
+  gh write (`repo create`, `auth setup-git`, `pr merge`, `api -X POST`, ...),
+  background Bash run, or `Monitor` call is denied unless the previous
+  assistant reply contains `[REQUEST:`, the user answered Y or yes, and the
+  `[REQUEST:` line names it: the script file name, the build or SLURM tool, the
+  git subcommand, the gh group and subcommand, `background`, or `monitor` /
+  `watch`. Once approved, it raises a permission prompt, including under auto
+  mode. The approval lasts the whole turn, for the named items only. An
+  unreadable transcript falls back to the prompt. Text tools, `bash -n`,
+  version queries, read-only git, gh or SLURM queries and `pre_audit.py` pass.
+  Exemptions go in `hooks/exec_gate_bypass.txt`, one fnmatch glob per line.
 * `bash_budget_warn.py` (`PreToolUse`, `Bash`) flags unbounded output. Advisory.
 * `stop_style_check.py` (`Stop`) refuses to end a turn on an em dash, more than
   one question, a fenced block over 100 lines, over 450 words of prose, a
   missing final `Ready` line, a malformed three-part report, a verbatim
   repeat of the previous reply, or a first line that narrates progress
-  ("Now the", "Let me"). Both Stop hooks judge only a reply written after the
+  ("Now the", "Let me"). Em dashes count inside fences too; questions count
+  per `?` outside inline code, `[REQUEST:` lines excluded. A three-part report
+  is malformed when a field is missing, Action Taken has more than one
+  sentence, the Status Code is unknown, it answers a user message ending in
+  `?`, anything follows the Output Block other than one question or
+  `[REQUEST:` line and `Ready`, the Output Block holds a
+  fenced block over 25 lines (` ```diff ` excepted), or PENDING_INPUT asks for
+  nothing. Two candidate checks append to `hooks/style_candidates.log` without
+  blocking: NOREPORT (a first line reporting finished work, such as "I wrote",
+  with no three-part form) and LANGUAGE (a Spanish user message answered with
+  no Spanish). Both Stop hooks judge only a reply written after the
   last user message and the last tool call, polling the transcript up to 3 s
   for it.
 * `stop_rule_audit.py` (`Stop`) sends the final reply, the last user message,

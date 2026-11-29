@@ -77,13 +77,13 @@ CASES = [
 ]
 
 
-REPORT = ("**Status Code:** SUCCESS\n**Action Taken:** Edited `foo.py`.\n"
+REPORT = ("**Status Code:** SUCCESS\n**Action Taken:** Edited the hook.\n"
           "**Output Block:** `foo.py`\n\nReady")
 SINGLE = [
     ("missing Ready blocks", "r1", "Answer.", 2),
     ("text after Ready blocks", "r2", "Answer.\n\nReady\nMore.", 2),
     ("two-sentence Action Taken blocks", "r3",
-     REPORT.replace("Edited `foo.py`.", "Edited it. Then I checked it."), 2),
+     REPORT.replace("Edited the hook.", "Edited it. Then I checked it."), 2),
     ("unknown Status Code blocks", "r4", REPORT.replace("SUCCESS", "DONE"), 2),
     ("missing Output Block blocks", "r5", REPORT.replace("**Output Block:**", "Out:"), 2),
     ("valid three-part report passes", "r6", REPORT, 0),
@@ -92,6 +92,34 @@ SINGLE = [
     ("ordinary opener passes", "r13", "The log has 57 entries.\n\nReady", 0),
     ("Status Code named inside prose passes", "r9",
      "A report needs `**Status Code:**`, `**Action Taken:**` and `**Output Block:**`.\n\nReady", 0),
+    ("text after the Output Block blocks", "o1",
+     REPORT.replace("\n\nReady", "\n\nAlso, a note.\n\nReady"), 2),
+    ("fenced Output Block passes", "o2",
+     REPORT.replace("`foo.py`", "\n```\na\nb\n```"), 0),
+    ("prose after a fenced Output Block blocks", "o3",
+     REPORT.replace("`foo.py`\n", "\n```\na\n```\nMore prose.\n"), 2),
+    ("Output Block fence over the cap blocks", "o4",
+     REPORT.replace("`foo.py`", "\n```\n" + "x\n" * 30 + "```"), 2),
+    ("long diff in the Output Block passes", "o5",
+     REPORT.replace("`foo.py`", "\n```diff\n" + "+x\n" * 30 + "```"), 0),
+    ("PENDING_INPUT asking nothing blocks", "o6",
+     REPORT.replace("SUCCESS", "PENDING_INPUT"), 2),
+    ("PENDING_INPUT with a request passes", "o7",
+     REPORT.replace("SUCCESS", "PENDING_INPUT").replace(
+         "\n\nReady", "\n\n[REQUEST: Execute x on hpc? (Y/N)]\n\nReady"), 0),
+    ("question then prose after the Output Block blocks", "o8",
+     REPORT.replace("\n\nReady", "\n\nWhich one?\nAlso this.\n\nReady"), 2),
+    ("two questions on one line block", "q1", "Is it A? Or is it B?\n\nReady", 2),
+    ("one question plus a request passes", "q2",
+     "Which one?\n\n[REQUEST: Execute x on hpc? (Y/N)]\n\nReady", 0),
+    ("question mark in inline code is not a question", "q3",
+     "Is `a?b` valid?\n\nReady", 0),
+    ("em dash inside a fence blocks", "e1", "Text.\n```\na " + EM + " b\n```\n\nReady", 2),
+]
+
+PRIOR = [
+    ("report answering a question blocks", "p1", REPORT, [("user", "Is it done?")], 2),
+    ("report answering an instruction passes", "p2", REPORT, [("user", "Do it.")], 0),
 ]
 
 
@@ -109,6 +137,24 @@ def main():
             ok = got == expected
             failures += not ok
             print("%s  %s  expected=%s got=%s" % ("PASS" if ok else "FAIL", name, expected, got))
+        for name, session, text, before, expected in PRIOR:
+            got = run(home, session, text, before)
+            ok = got == expected
+            failures += not ok
+            print("%s  %s  expected=%s got=%s" % ("PASS" if ok else "FAIL", name, expected, got))
+        log = os.path.join(home, ".claude", "hooks", "style_candidates.log")
+        cand = (run(home, "c1", "I wrote the file.\n\nReady"),
+                run(home, "c2", "The data are fine.\n\nReady",
+                    [("user", "¿Qué pasa con los datos ahora?")]))
+        try:
+            with open(log) as fh:
+                tags = [ln.split("\t")[2] for ln in fh]
+        except OSError:
+            tags = []
+        ok = cand == (0, 0) and tags == ["NOREPORT", "LANGUAGE"]
+        failures += not ok
+        print("%s  candidate checks log without blocking  got=%s %s"
+              % ("PASS" if ok else "FAIL", cand, tags))
         prior = [("assistant", CLEAN), ("user", "Do the next step.")]
         rep = (run(home, "r7", CLEAN, prior), run(home, "r8", "New answer.\n\nReady", prior))
         ok = rep == (2, 0)

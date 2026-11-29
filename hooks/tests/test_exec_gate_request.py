@@ -19,8 +19,11 @@ def rec(role, text):
                                    "content": [{"type": "text", "text": text}]}}) + "\n"
 
 
-def decision(transcript, command):
-    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command},
+def decision(transcript, command, tool="Bash", background=False):
+    tool_input = {"command": command}
+    if background:
+        tool_input["run_in_background"] = True
+    payload = json.dumps({"tool_name": tool, "tool_input": tool_input,
                           "transcript_path": transcript})
     out = subprocess.run([sys.executable, HOOK], input=payload,
                          capture_output=True, text=True).stdout
@@ -42,8 +45,34 @@ def main():
         yes = transcript(tmp, "yes", [rec("assistant", REQUEST), rec("user", "Y")])
         no_req = transcript(tmp, "noreq", [rec("assistant", "Done."), rec("user", "push")])
         said_no = transcript(tmp, "no", [rec("assistant", REQUEST), rec("user", "N")])
+        script = transcript(tmp, "script", [
+            rec("assistant", "[REQUEST: Execute python3 scripts/foo.py in the "
+                             "background on hpc? (Y/N)]"), rec("user", "y")])
         cases = [
             ("request answered Y asks", yes, "git push origin main", "ask"),
+            ("command outside the approved request denies", yes,
+             "git commit -m x", "deny"),
+            ("one write in scope and one outside denies", yes,
+             "git push && git rebase main", "deny"),
+            ("named script in scope asks", script, "python3 scripts/foo.py", "ask"),
+            ("other script outside scope denies", script, "python3 scripts/bar.py", "deny"),
+            ("background run named in the request asks", script,
+             "python3 scripts/foo.py", "ask", "Bash", True),
+            ("background run without a request denies", no_req, "tail -f log", "deny",
+             "Bash", True),
+            ("background run not named in the request denies", yes, "tail -f log",
+             "deny", "Bash", True),
+            ("Monitor without a request denies", no_req, "squeue -u me", "deny",
+             "Monitor"),
+            ("gh repo create without a request denies", no_req,
+             "gh repo create me/x --private", "deny"),
+            ("gh auth setup-git without a request denies", no_req,
+             "gh auth setup-git", "deny"),
+            ("gh api POST without a request denies", no_req,
+             "gh api -X POST repos/me/x/issues", "deny"),
+            ("gh read-only passes", no_req, "gh repo view me/x", "pass"),
+            ("gh api GET passes", no_req, "gh api repos/me/x", "pass"),
+            ("untokenizable script run denies", no_req, "python3 foo.py \"", "deny"),
             ("no request denies", no_req, "git push origin main", "deny"),
             ("request answered N denies", said_no, "git push origin main", "deny"),
             ("missing transcript asks", os.path.join(tmp, "absent.jsonl"),
@@ -54,8 +83,8 @@ def main():
             ("pre_audit does not exempt a chained write", no_req,
              "python3 %s; git push" % PRE_AUDIT, "deny"),
         ]
-        for name, path, command, expected in cases:
-            got = decision(path, command)
+        for name, path, command, expected, *extra in cases:
+            got = decision(path, command, *extra)
             ok = got == expected
             failures += not ok
             print("%s  %s  expected=%s got=%s" % ("PASS" if ok else "FAIL", name, expected, got))
