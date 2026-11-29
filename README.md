@@ -23,8 +23,8 @@ hooks that enforce it, and a mod that adds a summary of it to the system prompt.
 | `protocol_gate.py` | UserPromptSubmit | Resets the per-turn block budget, records a speak-freely grant, warns at 4 MB and 8 MB of transcript. |
 | `exec_gate.py` | PreToolUse Bash | Turns scripts, builds, SLURM submissions and git writes into a permission prompt. Exemptions in `hooks/exec_gate_bypass.txt`. |
 | `bash_budget_warn.py` | PreToolUse Bash | Warns on commands with unbounded output. |
-| `stop_style_check.py` | Stop | Blocks a reply with an em dash, more than one question, a fenced block over 100 lines, or over 450 words of prose. |
-| `stop_rule_audit.py` | Stop | Sends the reply and the judgment rules to Claude Haiku; blocks on a violation. |
+| `stop_style_check.py` | Stop | Blocks a reply with an em dash, more than one question, a fenced block over 100 lines, over 450 words of prose, no final `Ready` line, a malformed three-part report, a verbatim repeat of the previous reply, or a progress-narration first line. |
+| `stop_rule_audit.py` | Stop | Sends the reply and the judgment rules to Claude Haiku; blocks on a violation and logs it with a category tag. |
 | `pre_audit.py` | run by the model | Checks a draft reply before it is sent; a passing hash makes `stop_rule_audit.py` skip it. |
 
 Run the hook tests with `python3 ~/.claude/hooks/tests/run_all.py`.

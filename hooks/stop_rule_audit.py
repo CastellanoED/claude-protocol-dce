@@ -35,6 +35,8 @@ TIMEOUT = 45
 MAX_REPLY_CHARS = 12000
 MAX_USER_CHARS = 3000
 MAX_PREV_CHARS = 1500
+TAGS = ("READY", "REPORT", "REPEAT", "ADVICE", "FILLER", "METAPHOR",
+        "UNANSWERED", "EXEC", "OTHER")
 
 
 def rule_text():
@@ -104,10 +106,17 @@ PROMPT = """You audit one assistant reply against a rule set. Flag only clear,
 specific violations that are visible in the reply text itself. Do not flag
 style preferences the rules do not state. Do not flag the absence of a tool
 call you cannot see. Mechanical checks (em dashes, question count, word count,
-fence length) are handled elsewhere; skip them.
+fence length, the final `Ready` line, verbatim repeats) are handled elsewhere;
+skip them.
+
+Start each violation with exactly one category tag:
+READY (final line), REPORT (three-part report form), REPEAT (restates an
+earlier reply), ADVICE (unrequested advice or steering), FILLER (filler or
+narration), METAPHOR (figurative language), UNANSWERED (does not answer the
+user's message), EXEC (execution gate), OTHER (anything else).
 
 Answer with one JSON object and nothing else:
-{{"ok": true}} or {{"ok": false, "violations": ["<rule>: <what in the reply breaks it>", ...]}}
+{{"ok": true}} or {{"ok": false, "violations": ["<TAG> <rule>: <what in the reply breaks it>", ...]}}
 
 <rules>
 {rules}
@@ -168,12 +177,23 @@ def save_state(state):
         pass
 
 
+def split_tag(violation):
+    """Return (tag, text); the tag is OTHER when the model gave none."""
+    head, _, rest = violation.strip().partition(" ")
+    tag = head.strip("[]:").upper()
+    if tag in TAGS and rest.strip():
+        return tag, rest.strip()
+    return "OTHER", violation.strip()
+
+
 def log(session, found):
     stamp = datetime.datetime.now().isoformat(timespec="seconds")
     try:
         with open(LOG, "a") as fh:
             for v in found:
-                fh.write("%s\t%s\t%s\n" % (stamp, session[:8], v.replace("\n", " ")))
+                tag, text = split_tag(v)
+                fh.write("%s\t%s\t%s\t%s\n"
+                         % (stamp, session[:8], tag, text.replace("\n", " ")))
     except OSError:
         pass
 
@@ -199,8 +219,12 @@ def main():
         sys.exit(0)
     path = payload.get("transcript_path") or ""
     session = payload.get("session_id") or "default"
-    reply = last_assistant_text(path) if path else ""
+    if not path:
+        sys.exit(0)
+    waited = time.monotonic()
+    reply = last_assistant_text(path)
     if not reply.strip():
+        log_timing(session, waited, "no_reply")
         sys.exit(0)
 
     pre = hashlib.sha1(reply.strip().encode("utf-8", "replace")).hexdigest()

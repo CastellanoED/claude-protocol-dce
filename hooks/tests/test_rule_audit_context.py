@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from stop_rule_audit import build_prompt, last_exchange  # noqa: E402
+from stop_rule_audit import build_prompt, last_exchange, split_tag  # noqa: E402
 
 REQUEST = "[REQUEST: Execute the tests on hpc? (Y/N)]"
 
@@ -52,6 +52,13 @@ def main():
             ("current reply is not taken as previous", "Current reply." not in prev),
             ("Stop-hook feedback is not taken as the user message", "Stop hook" not in user),
             ("prompt carries the request", REQUEST in prompt),
+            ("tag is split from the violation text",
+             split_tag("ADVICE Output style: unrequested advice.")
+             == ("ADVICE", "Output style: unrequested advice.")),
+            ("bracketed tag is accepted", split_tag("[READY] no line")[0] == "READY"),
+            ("untagged violation is OTHER with full text",
+             split_tag("Output style: filler.") == ("OTHER", "Output style: filler.")),
+            ("prompt lists the tags", "UNANSWERED" in prompt),
             ("missing transcript returns empty strings",
              last_exchange(os.path.join(tmp, "absent.jsonl")) == ("", "")),
         ]

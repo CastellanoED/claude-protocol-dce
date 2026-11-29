@@ -53,9 +53,10 @@ def main():
         print("NO DRAFT: %s is empty" % DRAFT)
         return 1
 
-    found = list(violations(text))
+    exchange = last_exchange(newest_transcript())
+    found = list(violations(text, exchange[0]))
     try:
-        judged = audit(rule_text(), *last_exchange(newest_transcript()), text)
+        judged = audit(rule_text(), *exchange, text)
     except Exception as exc:
         judged = None
         print("AUDIT UNAVAILABLE: %s" % type(exc).__name__)
